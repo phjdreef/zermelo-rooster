@@ -5,9 +5,10 @@ import { isAppointment } from "../dist/shared/appointment.js";
 import { translate } from "../dist/shared/i18n.js";
 
 test("accepteert lege optionele afspraakvelden maar geen ongeldige tijden", () => {
-  assert.equal(isAppointment({ start: 1, end: 2, content: null, locations: null }), true);
+  assert.equal(isAppointment({ start: 1, end: 2, content: null, locations: null, startTimeSlotName: "1", endTimeSlotName: null }), true);
   assert.equal(isAppointment({ start: "1", end: 2 }), false);
   assert.equal(isAppointment({ start: 1, end: 2, locations: [4] }), false);
+  assert.equal(isAppointment({ start: 1, end: 2, startTimeSlotName: 1 }), false);
 });
 
 test("controleert portalnamen en voorkomt andere hosts", () => {
@@ -59,10 +60,12 @@ test("haalt partnerprojecten en leerlingrooster op met de benodigde filters", as
     assert.equal(url.searchParams.get("week"), "202701");
     assert.equal(url.searchParams.get("schoolInSchoolYear"), "100");
     assert.equal(url.searchParams.get("fields"), "user,week,appointments");
-    return Response.json({ response: { data: [{ appointments: [{ id: 1 }] }] } });
+    return Response.json({ response: { data: [{ appointments: [{ id: 1, startTimeSlotName: "1", endTimeSlotName: "2" }] }] } });
   };
   assert.deepEqual(await getProjects(connection, fetcher), [{ id: 100, year: 2026, school: "School" }]);
-  assert.deepEqual(await getSchedule(connection, { student: "12345", week: "202701", project: "100" }, fetcher), [{ id: 1 }]);
+  assert.deepEqual(await getSchedule(connection, { student: "12345", week: "202701", project: "100" }, fetcher), [
+    { id: 1, startTimeSlotName: "1", endTimeSlotName: "2" },
+  ]);
 });
 
 test("meldt fouten en accepteert geen ongeldig roosterantwoord", async () => {
@@ -106,9 +109,14 @@ test("haalt bij een 403 afspraken voor de leerling op en houdt rekening met zome
     assert.equal(Number(url.searchParams.get("start")), Date.parse("2026-03-22T23:00:00Z") / 1000);
     assert.equal(Number(url.searchParams.get("end")), Date.parse("2026-03-29T22:00:00Z") / 1000);
     assert.match(url.searchParams.get("fields"), /students/);
-    return Response.json({ response: { totalRows: 1, data: [{ id: 1, students: ["12345", "andere"] }] } });
+    const fields = url.searchParams.get("fields").split(",");
+    assert.ok(fields.includes("startTimeSlotName"));
+    assert.ok(fields.includes("endTimeSlotName"));
+    return Response.json({ response: { totalRows: 1, data: [{
+      id: 1, students: ["12345", "andere"], startTimeSlotName: "2", endTimeSlotName: "3",
+    }] } });
   };
-  assert.deepEqual(await getSchedule(connection, input, fetcher), [{ id: 1 }]);
+  assert.deepEqual(await getSchedule(connection, input, fetcher), [{ id: 1, startTimeSlotName: "2", endTimeSlotName: "3" }]);
 });
 
 test("weigert onvolledige afsprakenlijsten en afspraken zonder bevestigde leerling", async () => {

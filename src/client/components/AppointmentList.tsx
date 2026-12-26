@@ -86,9 +86,13 @@ export function AppointmentList({ language, appointments, loading, week, reminde
           <div className="grid gap-2">{Array.from(days, ([day, entries]) => (
           <div key={day} className="rounded-xl border border-[#ecdfd9] bg-white shadow-[0_8px_24px_rgba(70,43,33,0.04)]">
             <h3 className="sticky top-0 z-10 rounded-t-xl border-b border-[#f1e9e5] bg-[#fffaf6] px-4 py-2 text-sm font-bold capitalize text-[#214d63]">{day}</h3>
-            <div className="divide-y divide-[#f1ece9]">{entries.map((item, index) => (
-              <article key={`${item.id ?? item.start}-${index}`} ref={item === target ? targetRef : undefined} className={`grid gap-1 px-4 py-2.5 sm:grid-cols-[115px_1fr_auto] sm:items-center sm:gap-3 ${item === current || (!current && item === next) ? "bg-[#eef7f9]" : ""}`}>
-                <div className="text-sm font-bold tabular-nums text-[#e9675c]">{timeFormat.format(new Date(item.start * 1000))} – {timeFormat.format(new Date(item.end * 1000))}</div>
+            <div className="divide-y divide-[#f1ece9]">{entries.map((item, index) => {
+              const periods = lessonPeriods(item, language);
+              return <article key={`${item.id ?? item.start}-${index}`} ref={item === target ? targetRef : undefined} className={`grid gap-1 px-4 py-2.5 sm:grid-cols-[115px_1fr_auto] sm:items-center sm:gap-3 ${item === current || (!current && item === next) ? "bg-[#eef7f9]" : ""}`}>
+                <div>
+                  <div className="text-sm font-bold tabular-nums text-[#e9675c]">{timeFormat.format(new Date(item.start * 1000))} – {timeFormat.format(new Date(item.end * 1000))}</div>
+                  {periods && <div className="mt-1 text-xs font-semibold text-[#526a76]">{periods}</div>}
+                </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h4 className={`font-bold text-[#203e4d] ${item.cancelled ? "line-through opacity-60" : ""}`}>{item.subjects?.join(", ") || item.content || t(language, "appointment")}</h4>
@@ -108,13 +112,24 @@ export function AppointmentList({ language, appointments, loading, week, reminde
                   <MapPin size={14} aria-hidden="true" />
                   <span>{t(language, "classroom")}: {formatLocations(item.locations) || t(language, "classroomUnknown")}</span>
                 </div>
-              </article>
-            ))}</div>
+              </article>;
+            })}</div>
           </div>
           ))}</div>
         </div>}
     </section>
   );
+}
+
+function lessonPeriods(appointment: Appointment, language: Language): string {
+  const start = appointment.startTimeSlotName?.trim();
+  const end = appointment.endTimeSlotName?.trim();
+  if (start && end) return start === end
+    ? t(language, "lessonPeriod", { start })
+    : t(language, "lessonPeriods", { start, end });
+  if (start) return t(language, "lessonPeriodFrom", { start });
+  if (end) return t(language, "lessonPeriodThrough", { end });
+  return "";
 }
 
 function EmptyState({ text }: { text: string }) {

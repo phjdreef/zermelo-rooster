@@ -15,7 +15,7 @@ export function isAppointment(value: unknown): value is Appointment {
     const field = value[key];
     if (field != null && (!Array.isArray(field) || !field.every((item: unknown) => typeof item === "string"))) return false;
   }
-  for (const key of ["content", "changeDescription"]) {
+  for (const key of ["content", "changeDescription", "startTimeSlotName", "endTimeSlotName"]) {
     if (value[key] != null && typeof value[key] !== "string") return false;
   }
   for (const key of ["cancelled", "optional"]) {

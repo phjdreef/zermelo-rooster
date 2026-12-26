@@ -13,6 +13,8 @@ export interface Appointment {
   id?: string | number | null;
   start: number;
   end: number;
+  startTimeSlotName?: string | null;
+  endTimeSlotName?: string | null;
   subjects?: string[] | null;
   teachers?: string[] | null;
   locations?: string[] | null;

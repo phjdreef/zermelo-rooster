@@ -7,6 +7,40 @@ const oldAppointment = {
   locations: ["A101"],
 };
 
+test("toont lesuren naast tijden en laat ontbrekende lesuren weg", async ({ page }) => {
+  const monday = Date.parse("2026-12-14T07:30:00Z") / 1000;
+  const tuesday = Date.parse("2026-12-15T07:30:00Z") / 1000;
+  const appointments = [
+    { ...oldAppointment, start: monday, end: monday + 3000, startTimeSlotName: "1", endTimeSlotName: "1" },
+    { ...oldAppointment, start: monday + 3000, end: monday + 9000, startTimeSlotName: "2A", endTimeSlotName: "3B" },
+    { ...oldAppointment, start: monday + 9000, end: monday + 12000, startTimeSlotName: "4" },
+    { ...oldAppointment, start: monday + 12000, end: monday + 15000, endTimeSlotName: "6" },
+    { ...oldAppointment, start: monday + 15000, end: monday + 18000, startTimeSlotName: " ", endTimeSlotName: "", startTimeSlot: 7, endTimeSlot: 7 },
+    { ...oldAppointment, start: tuesday, end: tuesday + 2400, startTimeSlotName: "1", endTimeSlotName: "1" },
+    { ...oldAppointment, start: tuesday + 2400, end: tuesday + 4800, startTimeSlotName: "2", endTimeSlotName: "2" },
+  ];
+  const api = await mockAppApi(page, { onSchedule: () => ({ appointments }) });
+  await openApp(page);
+  await enterStudent(page, api, "1234567890");
+  const entries = page.getByRole("region", { name: "Roosterafspraken" }).locator("article");
+  await expect(entries.nth(0)).toContainText("08:30 – 09:20");
+  await expect(entries.nth(0)).toContainText("Lesuur 1");
+  await expect(entries.nth(5)).toContainText("08:30 – 09:10");
+  await expect(entries.nth(5)).toContainText("Lesuur 1");
+  await expect(entries.nth(6)).toContainText("09:10 – 09:50");
+  await expect(entries.nth(6)).toContainText("Lesuur 2");
+  await expect(page.getByText("Lesuren 2A–3B", { exact: true })).toBeVisible();
+  await expect(page.getByText("Vanaf lesuur 4", { exact: true })).toBeVisible();
+  await expect(page.getByText("Tot en met lesuur 6", { exact: true })).toBeVisible();
+  await expect(entries.nth(4).getByText(/lesuur/i)).toHaveCount(0);
+  await page.getByRole("button", { name: "Taal" }).click();
+  await page.getByRole("menuitemradio", { name: "English" }).click();
+  await expect(page.getByText("Period 1", { exact: true })).toHaveCount(2);
+  await expect(page.getByText("Periods 2A–3B", { exact: true })).toBeVisible();
+  await expect(page.getByText("From period 4", { exact: true })).toBeVisible();
+  await expect(page.getByText("Through period 6", { exact: true })).toBeVisible();
+});
+
 async function openSettings(page) {
   const open = await page.locator("footer details").evaluate((element) => element.open);
   if (open) await page.locator("footer summary").click();

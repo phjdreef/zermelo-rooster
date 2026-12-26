@@ -136,7 +136,7 @@ async function getAppointments(connection: Connection, student: string, week: st
     start: String(range.start),
     end: String(range.end),
     valid: "true",
-    fields: "id,start,end,subjects,teachers,locations,groups,cancelled,optional,changeDescription,content,students",
+    fields: "id,start,end,startTimeSlotName,endTimeSlotName,subjects,teachers,locations,groups,cancelled,optional,changeDescription,content,students",
   };
   if (project) params.schoolInSchoolYear = project;
   const data = await request(portalUrl(connection.portal), "v3/appointments", {
